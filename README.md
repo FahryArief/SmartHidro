@@ -1,9 +1,13 @@
 # 🌿 SmartHidro — IoT Monitoring & Auto-Dosing Hidroponik
 
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-blue.svg)](https://flutter.dev)
 [![ESP32](https://img.shields.io/badge/ESP32-Arduino-red.svg)](https://espressif.com)
 [![Firebase](https://img.shields.io/badge/Firebase-RTDB-orange.svg)](https://firebase.google.com)
+[![Demo](https://img.shields.io/badge/Demo-Live%20App-brightgreen.svg)](https://pantauhidro.web.app)
+
+> 🌐 **Live Demo Web Dashboard**: [https://pantauhidro.web.app](https://pantauhidro.web.app)
 
 **SmartHidro** adalah sistem monitoring dan kontrol hidroponik berbasis IoT yang terdiri dari:
 
