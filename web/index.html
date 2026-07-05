@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="PantauHidro - Dashboard IoT Monitoring Hidroponik Cerdas dengan ESP32">
+    <title>PantauHidro - Hidroponik IoT Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css?v=3">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Firebase SDK (v8 compat for Vanilla JS) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+</head>
+<body>
+    <!-- Notification Toast -->
+    <div class="toast" id="toast">
+        <span id="toastIcon">✅</span>
+        <span id="toastMessage">Pengaturan disimpan</span>
+    </div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <div class="logo-icon">
+                <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+                    <circle cx="16" cy="16" r="14" stroke="url(#logoGrad)" stroke-width="2.5" fill="none"/>
+                    <path d="M16 8 C16 8 10 14 10 18 C10 21.3 12.7 24 16 24 C19.3 24 22 21.3 22 18 C22 14 16 8 16 8Z" fill="url(#logoGrad)"/>
+                    <defs>
+                        <linearGradient id="logoGrad" x1="0" y1="0" x2="32" y2="32">
+                            <stop offset="0%" stop-color="#00e676"/>
+                            <stop offset="100%" stop-color="#00bcd4"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+            <div class="header-titles">
+                <h1>HIDROPONIK KALE CERDAS <span class="header-separator">·</span> IOT DASHBOARD</h1>
+            </div>
+        </div>
+        <div class="header-badges">
+            <span class="badge badge-green" id="badgePh">● pH Optimal (5.8)</span>
+            <span class="badge badge-cyan" id="badgeEc">● EC Balanced (1.8 mS/cm)</span>
+            <span class="badge badge-blue" id="badgeAuto" style="display:none">⚡ Auto Standby</span>
+        </div>
+        <div class="header-right">
+            <span class="institution-name">Teknologi Rekayasa Perangkat Lunak<br><small>Hidroponik Monitoring</small></span>
+            <div class="connection-indicator" id="headerConnection" title="Status koneksi Firebase Cloud">
+                <span class="pulse-dot offline"></span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Gauge Cards Row -->
+        <section class="gauge-grid">
+            <div class="gauge-card" id="phCard">
+                <div class="gauge-header">
+                    <span class="gauge-title">PH LEVEL</span>
+                    <span class="gauge-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L12 22M6 12h12"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="gauge-container">
+                    <canvas id="gaugePhCanvas" width="220" height="140"></canvas>
+                </div>
+                <div class="gauge-value" id="phValue">5.9</div>
+                <div class="gauge-label" id="phLabel" style="color: #00e676;">Optimal</div>
+            </div>
+
+            <div class="gauge-card" id="ecCard">
+                <div class="gauge-header">
+                    <span class="gauge-title">EC / NUTRIENT</span>
+                    <span class="gauge-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="gauge-container">
+                    <canvas id="gaugeEcCanvas" width="220" height="140"></canvas>
+                </div>
+                <div class="gauge-value" id="ecValue">1.6<small>mS/cm</small></div>
+                <div class="gauge-label" id="ecLabel" style="color: #00e676;">Balanced</div>
+            </div>
+
+            <div class="gauge-card" id="tempCard">
+                <div class="gauge-header">
+                    <span class="gauge-title">TEMPERATURE</span>
+                    <span class="gauge-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="gauge-container">
+                    <canvas id="gaugeTempCanvas" width="220" height="140"></canvas>
+                </div>
+                <div class="gauge-value" id="tempValue">24.5<small>°C</small></div>
+                <div class="gauge-label" id="tempLabel" style="color: #00e676;">Normal</div>
+            </div>
+
+            <div class="gauge-card" id="waterCard">
+                <div class="gauge-header">
+                    <span class="gauge-title">WATER LEVEL</span>
+                    <span class="gauge-icon">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2C12 2 6 8 6 13a6 6 0 0 0 12 0c0-5-6-11-6-11z"/>
+                        </svg>
+                    </span>
+                </div>
+                <div class="gauge-container">
+                    <canvas id="gaugeWaterCanvas" width="220" height="140"></canvas>
+                </div>
+                <div class="gauge-value" id="waterValue">78<small>%</small></div>
+                <div class="gauge-label" id="waterLabel" style="color: #00e676;">Adequate</div>
+            </div>
+        </section>
+
+        <!-- Chart & Controls Row -->
+        <section class="bottom-grid">
+            <!-- History Chart -->
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h2 class="chart-title">HISTORIS PH & EC (24 JAM)</h2>
+                    <div class="chart-legend">
+                        <span class="legend-item"><span class="legend-dot" style="background:#00e676"></span> Optimal</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#29b6f6"></span> pH</span>
+                        <span class="legend-item"><span class="legend-dot" style="background:#ffd740"></span> EC/Nutrient</span>
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="historyChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Actuator Controls -->
+            <div class="controls-card">
+                <h2 class="controls-title">KONTROL AKTUATOR <span class="override-tag">(Override)</span></h2>
+                <div class="controls-list">
+                    <!-- Pompa Sirkulasi -->
+                    <div class="control-item" id="controlCirculation">
+                        <div class="control-icon circulation">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2C12 2 6 8 6 13a6 6 0 0 0 12 0c0-5-6-11-6-11z"/>
+                                <path d="M9 17l3-3 3 3" stroke-dasharray="2 2"/>
+                            </svg>
+                        </div>
+                        <div class="control-info">
+                            <span class="control-name">Pompa Sirkulasi</span>
+                            <span class="control-desc">Pompa celup akuarium</span>
+                        </div>
+                        <div class="control-toggle">
+                            <span class="toggle-label" id="circulationLabel">OFF</span>
+                            <label class="switch">
+                                <input type="checkbox" id="toggleCirculation">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- pH Up Pump -->
+                    <div class="control-item" id="controlPhUp">
+                        <div class="control-icon phup">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 19V5M5 12l7-7 7 7"/>
+                            </svg>
+                        </div>
+                        <div class="control-info">
+                            <span class="control-name">pH Up Pump</span>
+                            <span class="control-desc">Pompa larutan pH Up</span>
+                        </div>
+                        <div class="control-toggle">
+                            <button class="btn-dose" id="btnPhUp">Dosis 10ml</button>
+                        </div>
+                    </div>
+
+                    <!-- pH Down Pump -->
+                    <div class="control-item" id="controlPhDown">
+                        <div class="control-icon phdown">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 5v14M19 12l-7 7-7-7"/>
+                            </svg>
+                        </div>
+                        <div class="control-info">
+                            <span class="control-name">pH Down Pump</span>
+                            <span class="control-desc">Pompa larutan pH Down</span>
+                        </div>
+                        <div class="control-toggle">
+                            <button class="btn-dose" id="btnPhDown">Dosis 10ml</button>
+                        </div>
+                    </div>
+
+                    <!-- Nutrisi A+B Pump -->
+                    <div class="control-item" id="controlNutrient">
+                        <div class="control-icon nutrient">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M7 16.5c0 2.5 2.2 4.5 5 4.5s5-2 5-4.5S12 3 12 3 7 14 7 16.5z"/>
+                                <path d="M12 12v5"/>
+                            </svg>
+                        </div>
+                        <div class="control-info">
+                            <span class="control-name">Nutrisi A+B Pump</span>
+                            <span class="control-desc">Peristaltik · Dosis 100ml</span>
+                        </div>
+                        <div class="control-toggle">
+                            <button class="btn-dose" id="btnNutrient">Dosis 100ml</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Smart System Panel -->
+        <section class="smart-section">
+            <div class="smart-header">
+                <div class="smart-title-row">
+                    <span class="smart-icon">⚙️</span>
+                    <div>
+                        <h2 class="smart-title">SISTEM CERDAS AUTO-DOSING</h2>
+                        <p class="smart-subtitle">Otomasi nutrisi berbasis sensor EC real-time</p>
+                    </div>
+                </div>
+                <!-- Status Badge -->
+                <div class="auto-status-badge" id="autoStatusBadge">
+                    <span class="auto-status-dot" id="autoStatusDot"></span>
+                    <span id="autoStatusLabel">Nonaktif</span>
+                </div>
+            </div>
+
+            <div class="smart-grid">
+                <!-- Left: Config Panel -->
+                <div class="smart-config">
+                    <!-- Master Toggle -->
+                    <div class="config-group master-toggle-group">
+                        <div class="config-toggle-row">
+                            <div>
+                                <span class="config-label-main">Auto-Dosing Nutrisi EC</span>
+                                <span class="config-desc">Aktifkan sistem otomasi pompa nutrisi</span>
+                            </div>
+                            <label class="switch switch-lg">
+                                <input type="checkbox" id="autoEnabled">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- EC Parameters -->
+                    <div class="config-group">
+                        <div class="config-group-title">💧 Parameter EC (Nutrisi)</div>
+                        <div class="config-row">
+                            <div class="config-field">
+                                <label class="config-label">EC Min (mS/cm)</label>
+                                <div class="stepper" id="stepperEcMin">
+                                    <button class="stepper-btn" data-target="ecMin" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="ecMin" value="1.2" step="0.1" min="0.1" max="3.0">
+                                    <button class="stepper-btn" data-target="ecMin" data-dir="+">+</button>
+                                </div>
+                            </div>
+                            <div class="config-field">
+                                <label class="config-label">EC Max (mS/cm)</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="ecMax" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="ecMax" value="2.0" step="0.1" min="0.5" max="5.0">
+                                    <button class="stepper-btn" data-target="ecMax" data-dir="+">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="config-row">
+                            <div class="config-field">
+                                <label class="config-label">Dosis (detik)</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="ecDoseSec" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="ecDoseSec" value="5" step="1" min="1" max="60">
+                                    <button class="stepper-btn" data-target="ecDoseSec" data-dir="+">+</button>
+                                </div>
+                            </div>
+                            <div class="config-field">
+                                <label class="config-label">Jeda (menit)</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="ecWaitMin" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="ecWaitMin" value="5" step="1" min="1" max="60">
+                                    <button class="stepper-btn" data-target="ecWaitMin" data-dir="+">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- pH Parameters -->
+                    <div class="config-group">
+                        <div class="config-group-title">🧪 Batas pH (Monitoring)</div>
+                        <div class="config-row">
+                            <div class="config-field">
+                                <label class="config-label">pH Min</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="phMin" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="phMin" value="5.5" step="0.1" min="4.0" max="7.0">
+                                    <button class="stepper-btn" data-target="phMin" data-dir="+">+</button>
+                                </div>
+                            </div>
+                            <div class="config-field">
+                                <label class="config-label">pH Max</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="phMax" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="phMax" value="6.5" step="0.1" min="5.0" max="8.0">
+                                    <button class="stepper-btn" data-target="phMax" data-dir="+">+</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ph-info-note">
+                            ℹ️ pH hanya dimonitor — pompa pH belum terpasang
+                        </div>
+                    </div>
+
+                    <!-- General -->
+                    <div class="config-group">
+                        <div class="config-group-title">⚙️ Pengaturan Umum</div>
+                        <div class="config-row">
+                            <div class="config-field">
+                                <label class="config-label">Batas Retry (kali)</label>
+                                <div class="stepper">
+                                    <button class="stepper-btn" data-target="maxRetries" data-dir="-">−</button>
+                                    <input type="number" class="stepper-input" id="maxRetries" value="3" step="1" min="1" max="10">
+                                    <button class="stepper-btn" data-target="maxRetries" data-dir="+">+</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Button -->
+                    <button class="btn-save-config" id="btnSaveConfig" onclick="saveAutoConfig()">
+                        💾 Simpan & Kirim ke ESP32
+                    </button>
+
+                    <!-- Flow Preview -->
+                    <div class="flow-preview" id="flowPreview">
+                        <div class="flow-step flow-trigger">EC &lt; <span id="flowEcMin">1.2</span></div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step flow-dose">Dosis <span id="flowSec">5</span>s</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step flow-wait">Tunggu <span id="flowMin">5</span>m</div>
+                        <div class="flow-arrow">→</div>
+                        <div class="flow-step flow-check">Cek Ulang</div>
+                    </div>
+                </div>
+
+                <!-- Right: Status + Log -->
+                <div class="smart-status-panel">
+                    <!-- Machine Status -->
+                    <div class="machine-status-card" id="machineStatusCard">
+                        <div class="machine-status-top">
+                            <span class="machine-emoji" id="machineEmoji">✅</span>
+                            <div>
+                                <div class="machine-status-label" id="machineStatusLabel">Standby</div>
+                                <div class="machine-status-sub" id="machineStatusSub">Auto-dosing nonaktif</div>
+                            </div>
+                        </div>
+                        <div class="machine-last-action" id="machineLastAction">—</div>
+                        <div class="machine-sensors">
+                            <span class="sensor-chip chip-ec" id="machineEc">EC: —</span>
+                            <span class="sensor-chip chip-ph" id="machinePh">pH: —</span>
+                            <span class="sensor-chip chip-retry" id="machineRetry" style="display:none">Retry: 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Auto Log -->
+                    <div class="auto-log-header">
+                        <span>📋 Log Aktivitas Otomatis</span>
+                        <span class="log-count" id="logCount">0 entri</span>
+                    </div>
+                    <div class="auto-log-list" id="autoLogList">
+                        <div class="log-empty">Belum ada log aktivitas.<br>Aktifkan auto-dosing untuk mulai.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <div class="footer-left">
+                <span class="demo-badge" id="demoBadge">🔄 Mode Demo (Data Simulasi)</span>
+            </div>
+            <div class="footer-right">
+                <span>PantauHidro v2.0</span>
+                <span class="footer-sep">·</span>
+                <span>Teknologi Rekayasa Perangkat Lunak</span>
+            </div>
+        </footer>
+    </main>
+
+    <script src="script.js?v=3"></script>
+</body>
+</html>

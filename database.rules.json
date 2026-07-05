@@ -1,0 +1,65 @@
+{
+  "rules": {
+    // ─── Sensor data (ESP32 write, semua bisa baca) ───
+    "sensors": {
+      ".read": true,
+      ".write": true,
+      "ph":         { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 14" },
+      "ec":         { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10" },
+      "temp":       { ".validate": "newData.isNumber() && newData.val() >= -10 && newData.val() <= 60" },
+      "waterLevel": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" }
+    },
+
+    // ─── Kontrol pompa (app/web write, ESP32 read via stream) ───
+    "pumps": {
+      ".read": true,
+      ".write": true,
+      "circulation": { ".validate": "newData.isBoolean()" },
+      "nutrient":    { ".validate": "newData.isBoolean()" },
+      "phUp":        { ".validate": "newData.isBoolean()" },
+      "phDown":      { ".validate": "newData.isBoolean()" }
+    },
+
+    // ─── Konfigurasi auto-dosing (app/web write, ESP32 read via stream) ───
+    "autoConfig": {
+      ".read": true,
+      ".write": true,
+      "enabled":    { ".validate": "newData.isBoolean()" },
+      "maxRetries": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
+      "ec": {
+        "min":     { ".validate": "newData.isNumber() && newData.val() >= 0.1 && newData.val() <= 5" },
+        "max":     { ".validate": "newData.isNumber() && newData.val() >= 0.5 && newData.val() <= 5" },
+        "doseSec": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 120" },
+        "waitMin": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 120" }
+      },
+      "ph": {
+        "min": { ".validate": "newData.isNumber() && newData.val() >= 4 && newData.val() <= 8" },
+        "max": { ".validate": "newData.isNumber() && newData.val() >= 4 && newData.val() <= 8" }
+      }
+    },
+
+    // ─── Status mesin (ESP32 write, app/web baca) ───
+    "autoState": {
+      ".read": true,
+      ".write": true,
+      "status":         { ".validate": "newData.isString()" },
+      "lastAction":     { ".validate": "newData.isString()" },
+      "lastActionTime": { ".validate": "newData.isNumber()" },
+      "retryCount":     { ".validate": "newData.isNumber()" },
+      "sensorEc":       { ".validate": "newData.isNumber()" },
+      "sensorPh":       { ".validate": "newData.isNumber()" }
+    },
+
+    // ─── Log aktivitas otomatis (ESP32 push, app/web baca) ───
+    "autoLog": {
+      ".read": true,
+      ".write": true,
+      "$logEntry": {
+        "msg":  { ".validate": "newData.isString()" },
+        "time": { ".validate": "newData.isNumber()" },
+        "ec":   { ".validate": "newData.isNumber()" },
+        "ph":   { ".validate": "newData.isNumber()" }
+      }
+    }
+  }
+}

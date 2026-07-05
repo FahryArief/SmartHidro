@@ -1,0 +1,73 @@
+# =============================================
+# PantauHidro - Root .gitignore
+# =============================================
+
+# ─── Sensitive / Secret Files ───
+# ESP32 credentials (WiFi & Firebase)
+esp32/pantauhidro_esp32/credentials.h
+esp32/pantauhidro_esp32/secrets.h
+
+# Flutter app secrets
+app/lib/config/api_config.dart
+
+# Web secrets
+web/firebase_config.js
+
+# Firebase
+.firebase/
+.firebaserc
+
+# Android local machine paths
+app/android/local.properties
+app/android/key.properties
+**/*.keystore
+**/*.jks
+
+# ─── Flutter / Dart ───
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/.pub-cache/
+app/.pub/
+app/build/
+app/coverage/
+app/**/*.g.dart
+app/**/*.freezed.dart
+app/**/*.iml
+app/**/*.ipr
+app/**/*.iws
+app/.idea/
+
+# ─── Android ───
+app/android/.gradle/
+app/android/.kotlin/
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+app/android/captures/
+app/android/.cxx/
+
+# ─── IDE & System ───
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.idea/
+*.iml
+
+# ─── Node / Web ───
+node_modules/
+dist/
+.env
+.env.local
+.env.*
+
+# ─── Misc ───
+Thumbs.db
+*.tmp
+*.bak
